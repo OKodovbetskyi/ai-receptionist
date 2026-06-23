@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapid Response — Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --ink:#0E2233;
+      --slate:#13314A;
+      --steel:#2C6E8F;
+      --steel-deep:#214f66;
+      --copper:#D9772E;
+      --copper-deep:#bf6321;
+      --alert:#C8473D;
+      --paper:#EBEFEE;
+      --surface:#FFFFFF;
+      --line:#DCE3E3;
+      --muted:#5C7080;
+      --shadow:0 24px 60px -28px rgba(14,34,51,.55);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:"IBM Plex Sans",system-ui,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, #f4f7f6, transparent),
+        var(--paper);
+      display:flex;align-items:center;justify-content:center;
+      padding:24px;
+      -webkit-font-smoothing:antialiased;
+    }
+    .console{
+      width:100%;max-width:680px;height:min(860px,92vh);
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      display:flex;flex-direction:column;overflow:hidden;
+    }
+
+    /* ── Dispatch bar ───────────────────────────── */
+    .bar{
+      background:linear-gradient(180deg,var(--slate),#0f2839);
+      color:#eaf1f4;padding:18px 22px;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      border-bottom:3px solid var(--copper);
+    }
+    .brand{line-height:1}
+    .brand .eyebrow{
+      font-family:"IBM Plex Mono",monospace;
+      font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+      color:#8fb0c0;margin-bottom:6px;
+    }
+    .brand .mark{
+      font-family:"Archivo",sans-serif;font-weight:800;
+      font-size:21px;letter-spacing:.04em;text-transform:uppercase;
+    }
+    .brand .mark span{color:var(--copper)}
+    .status{
+      display:flex;align-items:center;gap:8px;
+      font-family:"IBM Plex Mono",monospace;font-size:11px;
+      color:#bcd2dd;white-space:nowrap;
+    }
+    .dot{
+      width:8px;height:8px;border-radius:50%;background:#46d18a;
+      box-shadow:0 0 0 0 rgba(70,209,138,.6);
+    }
+    @media (prefers-reduced-motion:no-preference){
+      .dot{animation:pulse 2.4s infinite}
+    }
+    @keyframes pulse{
+      0%{box-shadow:0 0 0 0 rgba(70,209,138,.55)}
+      70%{box-shadow:0 0 0 7px rgba(70,209,138,0)}
+      100%{box-shadow:0 0 0 0 rgba(70,209,138,0)}
+    }
+
+    /* ── Message stream ─────────────────────────── */
+    .stream{
+      flex:1;overflow-y:auto;padding:26px 22px 8px;
+      display:flex;flex-direction:column;gap:18px;
+      scroll-behavior:smooth;
+    }
+    .msg{display:flex;flex-direction:column;gap:5px;max-width:82%}
+    .msg--bot{align-items:flex-start;align-self:flex-start}
+    .msg--user{align-items:flex-end;align-self:flex-end}
+    .meta{display:flex;align-items:center;gap:8px;padding:0 4px}
+    .tag{
+      font-family:"IBM Plex Mono",monospace;font-size:9.5px;
+      letter-spacing:.16em;text-transform:uppercase;
+      color:var(--copper-deep);font-weight:500;
+    }
+    .msg--user .tag{color:var(--steel-deep)}
+    .meta time{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--muted)}
+    .bubble{
+      padding:13px 16px;border-radius:14px;font-size:15px;line-height:1.5;
+      white-space:pre-wrap;word-wrap:break-word;
+    }
+    .msg--bot .bubble{
+      background:#f3f6f6;border:1px solid var(--line);
+      border-left:3px solid var(--copper);
+      border-top-left-radius:5px;color:var(--ink);
+    }
+    .msg--user .bubble{
+      background:var(--steel);color:#fff;
+      border-top-right-radius:5px;
+    }
+
+    /* typing indicator */
+    .typing{display:flex;gap:5px;align-items:center;padding:15px 16px}
+    .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.5}
+    @media (prefers-reduced-motion:no-preference){
+      .typing span{animation:blink 1.2s infinite}
+      .typing span:nth-child(2){animation-delay:.2s}
+      .typing span:nth-child(3){animation-delay:.4s}
+    }
+    @keyframes blink{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+    /* ── Composer ───────────────────────────────── */
+    .composer{
+      display:flex;align-items:flex-end;gap:10px;
+      padding:16px 18px;border-top:1px solid var(--line);background:var(--surface);
+    }
+    .composer textarea{
+      flex:1;resize:none;border:1px solid var(--line);border-radius:12px;
+      padding:12px 14px;font:inherit;font-size:15px;color:var(--ink);
+      background:#fafbfb;max-height:140px;line-height:1.4;
+    }
+    .composer textarea::placeholder{color:#90a2ad}
+    .composer textarea:focus-visible{
+      outline:none;border-color:var(--steel);
+      box-shadow:0 0 0 3px rgba(44,110,143,.18);
+    }
+    .send{
+      flex:none;width:46px;height:46px;border:none;border-radius:12px;
+      background:var(--copper);color:#fff;cursor:pointer;
+      display:grid;place-items:center;transition:background .15s,transform .08s;
+    }
+    .send:hover{background:var(--copper-deep)}
+    .send:active{transform:translateY(1px)}
+    .send:focus-visible{outline:3px solid rgba(217,119,46,.4);outline-offset:2px}
+    .send:disabled{background:#c4ccce;cursor:not-allowed}
+    .send svg{width:20px;height:20px}
+
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+    @media (max-width:560px){
+      body{padding:0}
+      .console{height:100vh;max-width:none;border:none;border-radius:0}
+    }
+  </style>
+</head>
+<body>
+  <main class="console">
+    <header class="bar">
+      <div class="brand">
+        <div class="eyebrow">Plumbing &amp; Electrical · Dispatch</div>
+        <div class="mark">Rapid<span>Response</span></div>
+      </div>
+      <div class="status"><span class="dot" aria-hidden="true"></span>On call · Mon–Sat 7–7</div>
+    </header>
+
+    <div id="stream" class="stream" aria-live="polite" aria-label="Conversation"></div>
+
+    <form id="composer" class="composer">
+      <label for="input" class="sr-only">Describe your problem</label>
+      <textarea id="input" rows="1" placeholder="Describe the problem — e.g. “burst pipe under the kitchen sink”" autocomplete="off"></textarea>
+      <button type="submit" class="send" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h13M13 6l6 6-6 6"/>
+        </svg>
+      </button>
+    </form>
+  </main>
+
+  <script>
+    const API = "/api/chat";
+    const stream = document.getElementById("stream");
+    const form = document.getElementById("composer");
+    const input = document.getElementById("input");
+    const sendBtn = form.querySelector(".send");
+
+    // One stable session id per browser tab, so refreshes keep the thread.
+    const SKEY = "rr-session";
+    let sessionId = sessionStorage.getItem(SKEY);
+    if (!sessionId) { sessionId = crypto.randomUUID(); sessionStorage.setItem(SKEY, sessionId); }
+
+    const stamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    function addMessage(role, text) {
+      const msg = document.createElement("div");
+      msg.className = "msg msg--" + role;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = role === "bot" ? "Dispatch" : "You";
+      const time = document.createElement("time");
+      time.textContent = stamp();
+      role === "bot" ? meta.append(tag, time) : meta.append(time, tag);
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      msg.append(meta, bubble);
+      stream.append(msg);
+      stream.scrollTop = stream.scrollHeight;
+      return msg;
+    }
+
+    function showTyping() {
+      const msg = document.createElement("div");
+      msg.className = "msg msg--bot";
+      msg.innerHTML = '<div class="bubble typing"><span></span><span></span><span></span></div>';
+      stream.append(msg);
+      stream.scrollTop = stream.scrollHeight;
+      return msg;
+    }
+
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      input.disabled = busy;
+    }
+
+    function autosize() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 140) + "px";
+    }
+    input.addEventListener("input", autosize);
+
+    // Enter sends; Shift+Enter makes a newline.
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage("user", text);
+      input.value = "";
+      autosize();
+      setBusy(true);
+      const typing = showTyping();
+
+      try {
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, message: text }),
+        });
+        typing.remove();
+        if (!res.ok) {
+          addMessage("bot", "Sorry — I couldn't get through just then. Mind sending that again?");
+        } else {
+          const data = await res.json();
+          addMessage("bot", data.reply || "…");
+        }
+      } catch (err) {
+        typing.remove();
+        addMessage("bot", "The line dropped. Check your connection and try again.");
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
+    });
+
+    // Greeting — an empty screen is an invitation to act.
+    addMessage("bot", "Rapid Response dispatch — what's going on? If it's an active leak, flooding, sparking, or no power, tell me right away and we'll prioritise it.");
+    input.focus();
+  </script>
+</body>
+</html>
